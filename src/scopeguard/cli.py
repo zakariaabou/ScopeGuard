@@ -27,3 +27,20 @@ def diff(base: str = "main") -> None:
     except (ValueError, OSError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
+
+
+@app.command()
+def lines(path: str, base: str = "main") -> None:
+    """Show old and new line ranges for one file as JSON."""
+    import json
+    from dataclasses import asdict
+    from pathlib import Path
+
+    from .git.parser import changed_ranges
+
+    try:
+        hunks = changed_ranges(Path.cwd(), base, path)
+        typer.echo(json.dumps([asdict(h) for h in hunks]))
+    except (ValueError, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc

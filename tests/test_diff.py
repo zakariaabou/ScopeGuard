@@ -45,3 +45,12 @@ class DiffTests(unittest.TestCase):
         self.assertEqual(changed_files(self.repo, "main"), [])
         with self.assertRaises(ValueError):
             changed_files(self.repo, "--help")
+
+    def test_deleted_range(self) -> None:
+        from scopeguard.git.parser import DiffHunk, changed_ranges
+
+        (self.repo / "remove").unlink()
+        self.commit()
+        self.assertEqual(changed_ranges(self.repo, "main", "remove"), [
+            DiffHunk(1, 1, 0, 0)
+        ])
