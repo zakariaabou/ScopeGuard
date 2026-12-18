@@ -1,0 +1,18 @@
+[project]
+name = "scopeguard"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["typer>=0.24,<0.26"]
+
+[project.scripts]
+scopeguard = "scopeguard.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.11", "mypy>=1.15"]
+
+[tool.mypy]
+strict = true
