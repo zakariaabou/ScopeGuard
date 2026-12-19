@@ -44,3 +44,22 @@ def lines(path: str, base: str = "main") -> None:
     except (ValueError, OSError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
+
+
+@app.command()
+def changes(base: str = "main") -> None:
+    """Report changed Python symbols in the merge base and HEAD."""
+    import json
+    from pathlib import Path
+
+    from .analysis.changes import changes as collect
+
+    try:
+        root = Path.cwd()
+        from .git.diff import git
+
+        repo = Path(git(root, "rev-parse", "--show-toplevel").decode().strip())
+        typer.echo(json.dumps(collect(repo, base)))
+    except (ValueError, OSError, SyntaxError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc

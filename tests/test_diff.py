@@ -54,3 +54,29 @@ class DiffTests(unittest.TestCase):
         self.assertEqual(changed_ranges(self.repo, "main", "remove"), [
             DiffHunk(1, 1, 0, 0)
         ])
+
+    def test_symbol_changes(self) -> None:
+        from scopeguard.analysis.changes import changes
+
+        path = self.repo / "calc.py"
+        path.write_text("X = 1\ndef old(): pass\ndef gone(): pass\ndef keep(): pass\n")
+        self.commit()
+        path.write_text("X = 2\ndef new(): pass\ndef keep(): pass\n")
+        self.commit()
+        path.write_text("invalid working copy!")
+        self.assertEqual(changes(self.repo, "HEAD~1"), {
+            "old": ["calc", "calc.gone", "calc.old"],
+            "new": ["calc", "calc.new"],
+        })
+
+    def test_module_move(self) -> None:
+        from scopeguard.analysis.changes import changes
+
+        path = self.repo / "a.py"
+        path.write_text("def f(): pass\n")
+        self.commit()
+        path.rename(self.repo / "b.py")
+        self.commit()
+        self.assertEqual(changes(self.repo, "HEAD~1"), {
+            "old": ["a", "a.f"], "new": ["b", "b.f"],
+        })
