@@ -99,11 +99,25 @@ def analyze(base: str = "main") -> None:
 @app.command()
 def baseline() -> None:
     """Run the full pytest suite and measure Python symbols per test."""
-    from .graph.builder import repository
+    import sqlite3
+    from pathlib import Path
+
+    from .graph.builder import repository, snapshot
+    from .history import clean_head, fingerprints, save
     from .runner.measure import measure
 
-    repo = repository()
-    status, hits = measure(repo)
-    if status:
-        raise typer.Exit(status)
-    typer.echo(f"Measured {len(hits)} tests")
+    try:
+        repo = repository()
+        if repo != Path.cwd():
+            raise ValueError("Run baseline from the repository root")
+        sha = clean_head(repo)
+        status, hits = measure(repo)
+        if status:
+            raise typer.Exit(status)
+        if clean_head(repo) != sha:
+            raise ValueError("HEAD changed during measurement")
+        save(repo / ".scopeguard/history.db", sha, hits, fingerprints(snapshot(repo, sha)))
+        typer.echo(f"Stored {len(hits)} tests at {sha}")
+    except (ValueError, OSError, SyntaxError, sqlite3.Error) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
