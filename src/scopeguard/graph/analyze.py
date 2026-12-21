@@ -28,7 +28,7 @@ def analyze(repo: Path, base: str, cases: list[Case] | None = None) -> Analysis:
     unresolved: dict[str, int] = {}
     risks: dict[str, list[str]] = {}
     for side, ref in [("new", "HEAD"), ("old", merge_base(repo, base))]:
-        graph = build(snapshot(repo, ref))
+        graph = build(snapshot(repo, ref), repo / ".scopeguard/ast")
         for path, flags in graph.graph["risks"].items():
             if flags:
                 risks[path] = sorted(set(risks.get(path, [])) | flags)

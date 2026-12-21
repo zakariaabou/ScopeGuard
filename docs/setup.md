@@ -65,3 +65,22 @@ select the whole suite. Dirty checkouts are rejected. A selected run never
 replaces the full baseline. Coverage tracks the current process only.
 Import-time code, shared fixtures, runtime dispatch and external inputs can
 hide dependencies. Keep a full CI run as a check on this experimental command.
+
+## Reliability and reports (v0.5)
+
+Run `uv run scopeguard explain --base main` for one decision per test.
+Add `--format json` or `--format html` to redirect a report to a file outside
+the working tree. The report uses the same selection logic as `run`.
+It shows static paths, historical matches and reasons for full selection.
+Collection still imports your project. Collection errors stop the command.
+
+ScopeGuard selects the full suite for invalid coverage, dependency or global
+changes, detected dynamic imports with edits, fixture file changes and AST
+parse failures. These rules cannot detect every form of dynamic dispatch.
+
+Run `uv run scopeguard graph` twice on the same commit to compare cache
+hits, misses and graph build seconds (excluding Git reads). Entries under
+`.scopeguard/ast` depend on path, content, Python and schema version.
+Each graph is assembled from the current snapshot. Obsolete entries stay
+on disk but are not loaded for deleted files. Removing only this directory
+resets the cache without deleting the SQLite baseline.

@@ -5,7 +5,7 @@ import pytest
 
 from scopeguard import selection
 from scopeguard.git.diff import ChangedFile
-from scopeguard.graph.builder import risks
+from scopeguard.analysis.cache import risks
 from scopeguard.runner.discovery import Case
 
 
