@@ -1,3 +1,4 @@
+import ast
 import os
 from collections.abc import Mapping
 from pathlib import Path
@@ -19,9 +20,29 @@ def snapshot(repo: Path, revision: str) -> dict[str, bytes]:
     return {p: git(repo, "show", f"{revision}:{p}") for p in paths if p.endswith(".py")}
 
 
+def risks(source: str | bytes, path: str) -> set[str]:
+    flags: set[str] = set()
+    for node in ast.walk(ast.parse(source, filename=path)):
+        if isinstance(node, ast.alias) and node.name in {"import_module", "__import__"}:
+            flags.add("dynamic import")
+        if isinstance(node, (ast.Name, ast.Attribute)):
+            name = node.id if isinstance(node, ast.Name) else node.attr
+            if name in {"__import__", "import_module"}:
+                flags.add("dynamic import")
+        if isinstance(node, ast.alias) and node.name in {"fixture", "yield_fixture"}:
+            flags.add("fixture")
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for decorator in node.decorator_list:
+                func = decorator.func if isinstance(decorator, ast.Call) else decorator
+                if ast.unparse(func).split(".")[-1] in {"fixture", "yield_fixture"}:
+                    flags.add("fixture")
+    return flags
+
+
 def build(sources: Mapping[str, str | bytes]) -> nx.DiGraph:
-    graph = nx.DiGraph(unresolved=[])
+    graph = nx.DiGraph(unresolved=[], risks={})
     for path, source in sorted(sources.items()):
+        graph.graph["risks"][path] = risks(source, path)
         module = module_name(path)
         graph.add_node(module, kind="module", path=path)
         for symbol in index_symbols(source, path):

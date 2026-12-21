@@ -15,6 +15,7 @@ class Analysis(TypedDict):
     paths: dict[str, list[str]]
     cycles: dict[str, list[list[str]]]
     unresolved: dict[str, int]
+    risks: dict[str, list[str]]
 
 
 def analyze(repo: Path, base: str, cases: list[Case] | None = None) -> Analysis:
@@ -25,8 +26,12 @@ def analyze(repo: Path, base: str, cases: list[Case] | None = None) -> Analysis:
     selected: dict[str, list[str]] = {}
     groups: dict[str, list[list[str]]] = {}
     unresolved: dict[str, int] = {}
+    risks: dict[str, list[str]] = {}
     for side, ref in [("new", "HEAD"), ("old", merge_base(repo, base))]:
         graph = build(snapshot(repo, ref))
+        for path, flags in graph.graph["risks"].items():
+            if flags:
+                risks[path] = sorted(set(risks.get(path, [])) | flags)
         groups[side] = cycles(graph)
         unresolved[side] = len(graph.graph["unresolved"])
         impact = propagate(graph, edits[side])
@@ -50,4 +55,5 @@ def analyze(repo: Path, base: str, cases: list[Case] | None = None) -> Analysis:
         "paths": selected,
         "cycles": groups,
         "unresolved": unresolved,
+        "risks": risks,
     }

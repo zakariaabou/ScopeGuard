@@ -1,6 +1,8 @@
+import sqlite3
 from pathlib import Path
 
 from .analysis.changes import changes
+from .analysis.symbols import module_name
 from .git.diff import changed_files, merge_base
 from .graph.analyze import analyze
 from .history import clean_head, load
@@ -34,12 +36,31 @@ def plan(repo: Path, base: str) -> dict[str, list[str]]:
     if clean_head(repo) != head:
         raise ValueError("HEAD changed during collection")
     nodes = [case.nodeid for case in cases]
-    history = load(repo / ".scopeguard/history.db", start)
-    if history is None:
-        return {node: ["no compatible baseline"] for node in nodes}
-    files = {f.path for f in changed_files(repo, start)}
-    if any(not p.endswith(".py") or Path(p).name == "conftest.py" for p in files):
-        return {node: ["configuration or non-Python change"] for node in nodes}
-    edits = changes(repo, start)
-    paths = analyze(repo, start, cases)["paths"]
-    return select(nodes, set(paths), history, set(edits["old"] + edits["new"]), files)
+    def full(reason: str) -> dict[str, list[str]]:
+        return {node: [reason] for node in nodes}
+
+    try:
+        history = load(repo / ".scopeguard/history.db", start)
+    except sqlite3.Error:
+        return full("unreadable coverage database")
+    if not history or not all(history.values()):
+        return full("missing, incomplete or incompatible coverage")
+    files = {p for f in changed_files(repo, start) for p in (f.path, f.old_path) if p}
+    if any(Path(p).name == "conftest.py" for p in files):
+        return full("shared pytest configuration or fixture change")
+    if any(not p.endswith(".py") for p in files):
+        return full("dependency, configuration or non-Python change")
+    try:
+        edits = changes(repo, start)
+        report = analyze(repo, start, cases)
+    except (SyntaxError, UnicodeError, RecursionError):
+        return full("Python source analysis failed")
+    for path, flags in report["risks"].items():
+        if path in files and "fixture" in flags:
+            return full(f"fixture file changed: {path}")
+        if files and "dynamic import" in flags:
+            return full(f"dynamic import in {path}")
+    changed = set(edits["old"] + edits["new"])
+    if changed.intersection(map(module_name, files)):
+        return full("module-level change")
+    return select(nodes, set(report["paths"]), history, changed, files)
