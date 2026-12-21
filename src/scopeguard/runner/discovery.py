@@ -42,7 +42,7 @@ def discover(repo: Path) -> list[Case]:
         output = Path(temp) / "items.json"
         process = subprocess.run(
             [sys.executable, "-m", "scopeguard.runner.discovery", str(output)],
-            cwd=repo, capture_output=True, text=True, errors="replace",
+            cwd=repo, capture_output=True, text=True, errors="replace", check=False,
         )
         if process.returncode or not output.exists():
             raise ValueError(f"pytest collection failed\n{process.stdout}\n{process.stderr}")
