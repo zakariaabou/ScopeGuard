@@ -45,3 +45,23 @@ The JSON preview maps affected node IDs to example dependency paths.
 Fixture matching uses names and can include unrelated fixtures. Dynamic calls,
 module side effects and uncommitted changes can invalidate the preview.
 Continue running the full suite until coverage and fallback rules are available.
+
+## Hybrid selection (v0.4)
+
+Use a trusted, clean checkout. Ignore `.scopeguard/` and Python caches in Git.
+Run these commands from the repository root in the same checkout.
+
+1. On main, run `uv run scopeguard baseline` to execute the entire suite.
+   Only a successful run stores the revision and per-test coverage in
+   `.scopeguard/history.db`. Keep this local database when switching branches.
+2. Commit changes on a branch based on that revision.
+3. Run `uv run scopeguard run --base main --dry-run` to inspect exact node IDs
+   and reasons. Collection imports modules and plugins but skips test bodies.
+4. Run `uv run scopeguard run --base main` to execute those tests and return
+   the pytest status. An empty selection exits successfully without execution.
+
+Missing or incompatible baselines, conftest changes and non-Python edits
+select the whole suite. Dirty checkouts are rejected. A selected run never
+replaces the full baseline. Coverage tracks the current process only.
+Import-time code, shared fixtures, runtime dispatch and external inputs can
+hide dependencies. Keep a full CI run as a check on this experimental command.

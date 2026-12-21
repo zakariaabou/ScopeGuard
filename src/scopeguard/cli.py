@@ -121,3 +121,33 @@ def baseline() -> None:
     except (ValueError, OSError, SyntaxError, sqlite3.Error) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
+
+
+@app.command()
+def run(base: str = "main", dry_run: bool = False) -> None:
+    """Select tests against BASE and optionally execute them."""
+    import json
+    import sqlite3
+    from time import perf_counter
+
+    from .graph.builder import repository
+    from .runner.execute import execute
+    from .selection import plan
+
+    start = perf_counter()
+    try:
+        repo = repository()
+        selected = plan(repo, base)
+        typer.echo(json.dumps({"selected": selected, "count": len(selected),
+                               "analysis_seconds": perf_counter() - start}))
+        if dry_run:
+            return
+        if not selected:
+            typer.echo("No tests selected. Pytest was not started for execution.")
+            return
+        status, elapsed = execute(repo, list(selected))
+        typer.echo(json.dumps({"pytest_seconds": elapsed, "exit_code": status}))
+        raise typer.Exit(status)
+    except (ValueError, OSError, SyntaxError, sqlite3.Error) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
