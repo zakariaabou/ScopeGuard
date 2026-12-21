@@ -94,3 +94,16 @@ def analyze(base: str = "main") -> None:
     except (ValueError, OSError, SyntaxError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
+
+
+@app.command()
+def baseline() -> None:
+    """Run the full pytest suite and measure Python symbols per test."""
+    from .graph.builder import repository
+    from .runner.measure import measure
+
+    repo = repository()
+    status, hits = measure(repo)
+    if status:
+        raise typer.Exit(status)
+    typer.echo(f"Measured {len(hits)} tests")
