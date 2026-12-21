@@ -80,3 +80,20 @@ class DiffTests(unittest.TestCase):
         self.assertEqual(changes(self.repo, "HEAD~1"), {
             "old": ["a", "a.f"], "new": ["b", "b.f"],
         })
+
+    def test_analysis_preview(self) -> None:
+        from scopeguard.graph.analyze import analyze
+
+        source = self.repo / "shop.py"
+        source.write_text("def tax(): return 1\ndef total(): return tax()\n")
+        (self.repo / "test_shop.py").write_text(
+            "from shop import total\ndef test_order(): total()\ndef test_user(): pass\n"
+        )
+        self.commit()
+        source.write_text("def tax(): return 2\ndef total(): return tax()\n")
+        self.commit()
+        report = analyze(self.repo, "HEAD~1")
+        self.assertEqual(report["collected"], 2)
+        self.assertEqual(report["paths"], {
+            "test_shop.py::test_order": ["test_shop.test_order", "shop.total", "shop.tax"]
+        })

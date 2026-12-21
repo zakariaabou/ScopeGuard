@@ -79,3 +79,18 @@ def graph() -> None:
     except (ValueError, OSError, SyntaxError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
+
+
+@app.command()
+def analyze(base: str = "main") -> None:
+    """Preview static impact. Pytest imports the working tree during collection."""
+    import json
+
+    from .graph.analyze import analyze as preview
+    from .graph.builder import repository
+
+    try:
+        typer.echo(json.dumps(preview(repository(), base)))
+    except (ValueError, OSError, SyntaxError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc

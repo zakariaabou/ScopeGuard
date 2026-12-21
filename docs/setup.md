@@ -30,3 +30,18 @@ for edge in dependencies(source, "shop/order.py"):
 Targets are lexical candidates. A missing target indicates uncertainty.
 Runtime dispatch, re-exports, control flow and arbitrary assignments are
 not fully modeled. Do not skip tests based on these edges alone.
+
+## Dependency graph and pytest discovery (v0.3)
+
+Run `uv run scopeguard graph` to count nodes and edges at HEAD and list
+recursive groups. An edge points from a caller to its dependency.
+
+Run `uv run scopeguard analyze --base main` in a trusted, clean checkout.
+Git supplies both committed snapshots. Pytest collects the current working tree
+in a subprocess, importing modules and plugins without running test bodies.
+Failed or empty collection returns a nonzero exit status.
+
+The JSON preview maps affected node IDs to example dependency paths.
+Fixture matching uses names and can include unrelated fixtures. Dynamic calls,
+module side effects and uncommitted changes can invalidate the preview.
+Continue running the full suite until coverage and fallback rules are available.
