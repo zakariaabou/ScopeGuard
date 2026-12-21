@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import TypedDict
 
 from ..analysis.changes import changes
 from ..git.diff import merge_base
@@ -8,7 +9,15 @@ from .cycles import cycles
 from .impact import propagate
 
 
-def analyze(repo: Path, base: str, cases: list[Case] | None = None) -> dict[str, object]:
+class Analysis(TypedDict):
+    collected: int
+    impacted: int
+    paths: dict[str, list[str]]
+    cycles: dict[str, list[list[str]]]
+    unresolved: dict[str, int]
+
+
+def analyze(repo: Path, base: str, cases: list[Case] | None = None) -> Analysis:
     """Preview static candidates from either revision, without executing tests."""
     edits = changes(repo, base)
     if cases is None:

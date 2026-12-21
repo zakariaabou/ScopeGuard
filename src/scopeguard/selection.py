@@ -42,6 +42,4 @@ def plan(repo: Path, base: str) -> dict[str, list[str]]:
         return {node: ["configuration or non-Python change"] for node in nodes}
     edits = changes(repo, start)
     paths = analyze(repo, start, cases)["paths"]
-    if not isinstance(paths, dict):
-        raise ValueError("Missing static analysis results")
     return select(nodes, set(paths), history, set(edits["old"] + edits["new"]), files)
