@@ -71,9 +71,11 @@ def graph() -> None:
     import json
 
     from .graph.builder import build, repository, snapshot, summary
+    from .graph.cycles import cycles
 
     try:
-        typer.echo(json.dumps(summary(build(snapshot(repository(), "HEAD")))))
+        network = build(snapshot(repository(), "HEAD"))
+        typer.echo(json.dumps({**summary(network), "cycles": cycles(network)}))
     except (ValueError, OSError, SyntaxError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
