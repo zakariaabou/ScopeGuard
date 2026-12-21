@@ -151,3 +151,16 @@ def run(base: str = "main", dry_run: bool = False) -> None:
     except (ValueError, OSError, SyntaxError, sqlite3.Error) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
+
+
+@app.command()
+def explain(base: str = "main", output: str = typer.Option("terminal", "--format")) -> None:
+    """Explain every decision as terminal text, JSON or HTML without running tests."""
+    from .graph.builder import repository
+    from .selection import explain as decisions
+
+    try:
+        typer.echo(decisions(repository(), base).render(output))
+    except (ValueError, OSError, SyntaxError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc

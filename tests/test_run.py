@@ -42,6 +42,10 @@ def test_other(): pass
     git("commit", "-am", "change tax")
     preview = json.loads(cli("run", "--base", "main", "--dry-run"))
     assert preview["selected"] == {"test_calc.py::test_tax": ["historical coverage"]}
+    report = json.loads(cli("explain", "--format", "json"))
+    assert report["totals"] == {"collected": 2, "selected": 1, "skipped": 1}
+    assert report["decisions"][0]["covered"] == ["calc.tax"]
+    assert all(row["reasons"] for row in report["decisions"])
     assert not marker.exists()
     output = cli("run", expected=1)
     assert marker.exists()

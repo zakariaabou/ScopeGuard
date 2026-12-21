@@ -6,6 +6,7 @@ from .analysis.symbols import module_name
 from .git.diff import changed_files, merge_base
 from .graph.analyze import analyze
 from .history import clean_head, load
+from .report import Decision, Report
 from .runner.discovery import discover
 
 
@@ -30,14 +31,19 @@ def select(
 
 
 def plan(repo: Path, base: str) -> dict[str, list[str]]:
+    return explain(repo, base).selected()
+
+
+def explain(repo: Path, base: str) -> Report:
     head = clean_head(repo)
     start = merge_base(repo, base)
     cases = discover(repo)
     if clean_head(repo) != head:
         raise ValueError("HEAD changed during collection")
     nodes = [case.nodeid for case in cases]
-    def full(reason: str) -> dict[str, list[str]]:
-        return {node: [reason] for node in nodes}
+
+    def full(reason: str) -> Report:
+        return Report([Decision(node, True, [reason], [], []) for node in nodes])
 
     try:
         history = load(repo / ".scopeguard/history.db", start)
@@ -63,4 +69,11 @@ def plan(repo: Path, base: str) -> dict[str, list[str]]:
     changed = set(edits["old"] + edits["new"])
     if changed.intersection(map(module_name, files)):
         return full("module-level change")
-    return select(nodes, set(report["paths"]), history, changed, files)
+    paths = report["paths"]
+    reasons = select(nodes, set(paths), history, changed, files)
+    skipped = ["unchanged test with no known dependency or coverage match"]
+    return Report([
+        Decision(node, node in reasons, reasons.get(node, skipped), paths.get(node, []),
+                 sorted(history.get(node, set()) & changed))
+        for node in nodes
+    ])

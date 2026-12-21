@@ -22,14 +22,18 @@ def test_expand_to_every_case(tmp_path, path, source, expected):
     def inspect(*args):
         return {"risks": {path: risks(source, path)}}
 
-    mocks = dict(clean_head=lambda _: "head", merge_base=lambda *_: "base",
-                 discover=lambda _: [Case(n, n, []) for n in ("a", "b")],
-                 changed_files=lambda *_: [ChangedFile(path, "M")],
-                 changes=lambda *_: {"old": ["lib"], "new": []}, analyze=inspect)
+    mocks = {
+        "clean_head": lambda _: "head", "merge_base": lambda *_: "base",
+        "discover": lambda _: [Case(n, n, []) for n in ("a", "b")],
+        "changed_files": lambda *_: [ChangedFile(path, "M")],
+        "changes": lambda *_: {"old": ["lib"], "new": []}, "analyze": inspect,
+    }
     with patch.multiple(selection, **mocks), patch.object(selection, "load") as load:
         load.return_value = {"a": {"test.a"}, "b": {"test.b"}}
         if path == "bad.db":
             load.side_effect = sqlite3.DatabaseError()
-        result = selection.plan(tmp_path, "main")
+        report = selection.explain(tmp_path, "main")
+        result = report.selected()
+        assert all(row.selected for row in report.decisions)
         assert set(result) == {"a", "b"}
         assert all(expected in reasons[0] for reasons in result.values())
