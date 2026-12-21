@@ -4,8 +4,8 @@ from unittest.mock import patch
 import pytest
 
 from scopeguard import selection
-from scopeguard.git.diff import ChangedFile
 from scopeguard.analysis.cache import risks
+from scopeguard.git.diff import ChangedFile
 from scopeguard.runner.discovery import Case
 
 
