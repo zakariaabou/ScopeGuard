@@ -63,3 +63,17 @@ def changes(base: str = "main") -> None:
     except (ValueError, OSError, SyntaxError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
+
+
+@app.command()
+def graph() -> None:
+    """Summarize dependencies in committed Python files at HEAD."""
+    import json
+
+    from .graph.builder import build, repository, snapshot, summary
+
+    try:
+        typer.echo(json.dumps(summary(build(snapshot(repository(), "HEAD")))))
+    except (ValueError, OSError, SyntaxError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc

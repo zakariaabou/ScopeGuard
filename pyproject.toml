@@ -2,7 +2,7 @@
 name = "scopeguard"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["typer>=0.24,<0.26"]
+dependencies = ["typer>=0.24,<0.26", "networkx>=3.3,<4"]
 
 [project.scripts]
 scopeguard = "scopeguard.cli:app"
@@ -16,3 +16,7 @@ dev = ["pytest>=8", "ruff>=0.11", "mypy>=1.15"]
 
 [tool.mypy]
 strict = true
+
+[[tool.mypy.overrides]]
+module = "networkx.*"
+ignore_missing_imports = true
