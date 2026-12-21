@@ -2,16 +2,17 @@ from pathlib import Path
 
 from ..analysis.changes import changes
 from ..git.diff import merge_base
-from ..runner.discovery import discover
+from ..runner.discovery import Case, discover
 from .builder import build, snapshot
 from .cycles import cycles
 from .impact import propagate
 
 
-def analyze(repo: Path, base: str) -> dict[str, object]:
+def analyze(repo: Path, base: str, cases: list[Case] | None = None) -> dict[str, object]:
     """Preview static candidates from either revision, without executing tests."""
     edits = changes(repo, base)
-    cases = discover(repo)
+    if cases is None:
+        cases = discover(repo)
     selected: dict[str, list[str]] = {}
     groups: dict[str, list[list[str]]] = {}
     unresolved: dict[str, int] = {}
