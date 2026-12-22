@@ -1,6 +1,8 @@
 [project]
 name = "scopeguard"
-version = "0.5.0"
+version = "1.0.0"
+description = "Explainable pytest selection from Git changes and per-test coverage"
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = ["typer>=0.24,<0.26", "networkx>=3.3,<4", "pytest>=8", "coverage>=7.6,<8"]
 

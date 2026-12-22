@@ -16,6 +16,23 @@ jobs:
       - run: uv run scopeguard --version
       - run: uv run ruff check .
       - run: uv run mypy src
+      - name: Smoke-test wheel and source archive independently
+        run: |
+          uv build --out-dir "$RUNNER_TEMP/packages"
+          cd "$RUNNER_TEMP"
+          for artifact in packages/*.whl packages/*.tar.gz; do
+            envdir="$RUNNER_TEMP/env-$(basename "$artifact")"
+            uv venv --python 3.12 "$envdir"
+            uv pip install --python "$envdir/bin/python" "$artifact"
+            "$envdir/bin/scopeguard" --version | grep -Fx 'ScopeGuard 1.0.0'
+            "$envdir/bin/scopeguard" --help
+            "$envdir/bin/python" -c 'from scopeguard.selection import plan'
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scopeguard-distributions
+          path: ${{ runner.temp }}/packages/scopeguard-*
+          if-no-files-found: error
       - name: Record full baseline on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: uv run scopeguard baseline
