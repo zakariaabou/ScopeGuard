@@ -7,9 +7,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v6
+      - run: echo '/uv.lock' >> .git/info/exclude
       - run: uv sync --python 3.12
       - run: uv run scopeguard --version
       - run: uv run ruff check .
       - run: uv run mypy src
-      - run: uv run pytest -q
+      - name: Record full baseline on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: uv run scopeguard baseline
+      - uses: actions/cache/save@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: .scopeguard/history.db
+          key: baseline-v1-${{ github.sha }}
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'pull_request'
+        with:
+          path: .scopeguard/history.db
+          key: baseline-v1-${{ github.event.pull_request.base.sha }}
+      - name: Evaluate pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: uv run python .github/selection.py
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'pull_request'
+        with:
+          name: scopeguard-decisions
+          path: .scopeguard/report.json
+          if-no-files-found: warn
+      - name: Full regression check
+        if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+        run: uv run pytest -q
