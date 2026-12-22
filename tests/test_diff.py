@@ -97,3 +97,12 @@ class DiffTests(unittest.TestCase):
         self.assertEqual(report["paths"], {
             "test_shop.py::test_order": ["test_shop.test_order", "shop.total", "shop.tax"]
         })
+
+    def test_fixture_flags_survive_cached_analysis(self) -> None:
+        from scopeguard.graph.analyze import analyze
+
+        (self.repo / "tools.py").write_text("import pytest\n@pytest.fixture\ndef f(): pass\n")
+        self.commit()
+        for _ in range(2):
+            report = analyze(self.repo, "HEAD", [])
+            self.assertEqual(report["risks"], {"tools.py": ["fixture"]})

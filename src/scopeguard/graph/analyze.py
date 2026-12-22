@@ -31,7 +31,7 @@ def analyze(repo: Path, base: str, cases: list[Case] | None = None) -> Analysis:
         graph = build(snapshot(repo, ref), repo / ".scopeguard/ast")
         for path, flags in graph.graph["risks"].items():
             if flags:
-                risks[path] = sorted(set(risks.get(path, [])) | flags)
+                risks[path] = sorted(set(risks.get(path, [])).union(flags))
         groups[side] = cycles(graph)
         unresolved[side] = len(graph.graph["unresolved"])
         impact = propagate(graph, edits[side])
