@@ -43,3 +43,11 @@ jobs:
       - name: Full regression check
         if: github.event_name != 'push' || github.ref != 'refs/heads/main'
         run: uv run pytest -q
+      - name: Compare selection strategies
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: uv run python benchmarks/compare.py
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: benchmark
+          path: results.json
